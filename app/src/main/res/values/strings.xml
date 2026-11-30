@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Levi AI</string>
+    <string name="notification_listener_label">Levi AI Message Reader</string>
+    <string name="voice_interaction_label">Levi AI Digital Assistant</string>
+    <string name="accessibility_service_label">Levi AI Voice Touch Control</string>
+    <string name="accessibility_service_description">Allows Levi AI to perform hands-free screen actions (scroll, swipe, go back/home, tap visible buttons, or type into active fields) only when you speak or issue a command. Never reads passwords or lockscreen PINs.</string>
+    <string name="background_service_channel_name">Levi Background Voice</string>
+    <string name="blind_assist_channel_name">Levi Blind Assist Tamil Guidance</string>
+    <string name="schedule_channel_name">Levi Daily Meal &amp; Tablet Reminders</string>
+    <string name="auth_badge">PERSONAL &amp; FAMILY VOICE AI</string>
+    <string name="auth_subtitle">Minimal, voice-first intelligence for real-time commands, custom app automations, and private family coordination.</string>
+    <string name="auth_feature_voice_title">Voice-First Intelligence</string>
+    <string name="auth_feature_voice_desc">Live speech streaming, wake-phrase activation, and Siri-style owner voice guard.</string>
+    <string name="auth_feature_auto_title">Policy-Compliant Automations</string>
+    <string name="auth_feature_auto_desc">Launch WhatsApp, Instagram, Facebook, calls, alarms, and timers hands-free.</string>
+    <string name="auth_feature_family_title">Shared Family Hub</string>
+    <string name="auth_feature_family_desc">Real-time synced tasks, broadcasts, and reminders across your household.</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="auth_checking">Verifying session…</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_cancelled_hint">Sign-in was cancelled. Tap Continue with Google to proceed.</string>
+    <string name="cd_levi_orb">Levi AI monochrome voice orb</string>
+    <string name="cd_family_banner">Family hub monochrome banner</string>
+    <string name="nav_voice">Levi</string>
+    <string name="nav_automations">Routines</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_family">Family</string>
+    <string name="nav_settings">Settings</string>
+</resources>

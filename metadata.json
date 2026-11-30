@@ -1,0 +1,6 @@
+{
+  "name": "Levi AI",
+  "description": "Personal and family voice-activated AI assistant with custom automation tasks and real-time voice conversation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

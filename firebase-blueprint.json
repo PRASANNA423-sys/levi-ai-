@@ -1,0 +1,417 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal settings and preferences for a signed-in Levi AI user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the family hub."
+        },
+        "activeFamilyId": {
+          "type": "string",
+          "description": "Optional currently selected family workspace ID."
+        },
+        "wakePhrase": {
+          "type": "string",
+          "description": "Custom voice activation phrase such as Hey Levi."
+        },
+        "autoSpeak": {
+          "type": "boolean",
+          "description": "Whether Levi AI speaks responses aloud automatically."
+        },
+        "continuousVoice": {
+          "type": "boolean",
+          "description": "Whether real-time hands-free voice loop is active."
+        },
+        "installedVersionCode": {
+          "type": "integer",
+          "description": "Installed APK versionCode synced on connect."
+        },
+        "installedVersionName": {
+          "type": "string",
+          "description": "Installed APK versionName synced on connect."
+        },
+        "deviceLabel": {
+          "type": "string",
+          "description": "Sanitized device manufacturer and model label."
+        },
+        "lastConnectedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update-server connection set via FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "wakePhrase",
+        "autoSpeak",
+        "continuousVoice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationRoutine": {
+      "title": "AutomationRoutine",
+      "description": "Voice-activated personal automation task configured by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Automation routine name."
+        },
+        "triggerPhrase": {
+          "type": "string",
+          "description": "Voice phrase that activates this automation."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MORNING", "HOME", "FAMILY", "FOCUS", "ALARM", "CUSTOM"],
+          "description": "Automation category."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["AI_BRIEFING", "SET_ALARM", "FAMILY_BROADCAST", "OPEN_APP_URL", "TIMER_REMINDER", "MULTI_STEP", "PHONE_CALL", "READ_MESSAGES"],
+          "description": "Execution action type."
+        },
+        "actionPayload": {
+          "type": "string",
+          "description": "Parameters or prompt instructions for the automation."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether voice trigger matching is enabled."
+        },
+        "runCount": {
+          "type": "integer",
+          "description": "Total number of times this routine executed."
+        },
+        "lastRunAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional timestamp of last execution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "triggerPhrase",
+        "category",
+        "actionType",
+        "actionPayload",
+        "enabled",
+        "runCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AssistantMessage": {
+      "title": "AssistantMessage",
+      "description": "Single message turn in the user's Levi AI voice/chat stream.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "LEVI", "SYSTEM"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Transcript or assistant reply text."
+        },
+        "voiceInput": {
+          "type": "boolean",
+          "description": "Whether this turn originated from voice."
+        },
+        "automationName": {
+          "type": "string",
+          "description": "Optional matched automation routine title."
+        },
+        "actionSummary": {
+          "type": "string",
+          "description": "Optional summary of executed action."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "voiceInput", "createdAt", "updatedAt"]
+    },
+    "FamilyGroup": {
+      "title": "FamilyGroup",
+      "description": "Shared family workspace for collaborative tasks, reminders, broadcasts, and routines.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Creator UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Family hub display name."
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "Alphanumeric invite code for family members."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list of member UIDs (max 12)."
+        },
+        "lastJoinCode": {
+          "type": "string",
+          "description": "Optional invite code verified when a new member joins."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["ownerId", "name", "inviteCode", "memberUids", "createdAt", "updatedAt"]
+    },
+    "FamilyInvite": {
+      "title": "FamilyInvite",
+      "description": "Direct-lookup invite code mapping to a family workspace.",
+      "type": "object",
+      "properties": {
+        "familyId": {
+          "type": "string",
+          "description": "Target family document ID."
+        },
+        "familyName": {
+          "type": "string",
+          "description": "Target family display name."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Family creator UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["familyId", "familyName", "ownerId", "createdAt", "updatedAt"]
+    },
+    "FamilyItem": {
+      "title": "FamilyItem",
+      "description": "Shared family task, reminder, broadcast, or family voice automation.",
+      "type": "object",
+      "properties": {
+        "familyId": {
+          "type": "string",
+          "description": "Parent family ID."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Creator UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Creator display name."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Denormalized family member UIDs for zero-lookup list access."
+        },
+        "title": {
+          "type": "string",
+          "description": "Item title."
+        },
+        "details": {
+          "type": "string",
+          "description": "Additional notes or automation action."
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["TASK", "REMINDER", "BROADCAST", "AUTOMATION"],
+          "description": "Type of shared family item."
+        },
+        "triggerPhrase": {
+          "type": "string",
+          "description": "Optional voice phrase if itemType is AUTOMATION."
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Family member label such as Everyone, Mom, Dad, Kids."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Completion state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "familyId",
+        "authorId",
+        "authorName",
+        "memberUids",
+        "title",
+        "details",
+        "itemType",
+        "assignedTo",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppReleaseConfig": {
+      "title": "AppReleaseConfig",
+      "description": "Cloud update server metadata defining the latest APK version, release notes, HTTPS download link, and live server banner.",
+      "type": "object",
+      "properties": {
+        "maintainerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the release maintainer who initialized or owns update publishing."
+        },
+        "latestVersionCode": {
+          "type": "integer",
+          "description": "Latest published Android versionCode on the update server."
+        },
+        "minSupportedVersionCode": {
+          "type": "integer",
+          "description": "Minimum supported Android versionCode before forced update notice is shown."
+        },
+        "latestVersionName": {
+          "type": "string",
+          "description": "Latest published versionName string such as 1.8."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Summary of improvements in the latest release."
+        },
+        "updateUrl": {
+          "type": "string",
+          "description": "Verified HTTPS download or Play Store release URL."
+        },
+        "serverOnline": {
+          "type": "boolean",
+          "description": "Whether the cloud update server channel is active."
+        },
+        "serverBanner": {
+          "type": "string",
+          "description": "Live server announcement shown to newly installed and existing users."
+        },
+        "forceUpdate": {
+          "type": "boolean",
+          "description": "Whether older builds must prompt for mandatory update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "maintainerUid",
+        "latestVersionCode",
+        "minSupportedVersionCode",
+        "latestVersionName",
+        "releaseNotes",
+        "updateUrl",
+        "serverOnline",
+        "serverBanner",
+        "forceUpdate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppReleaseConfig" },
+      "description": "Cloud update server release channel read in real time by every connected user."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and Levi AI voice preferences."
+    },
+    "/users/{userId}/automations/{automationId}": {
+      "schema": { "$ref": "#/entities/AutomationRoutine" },
+      "description": "Personal voice-activated automation routines."
+    },
+    "/users/{userId}/conversations/{messageId}": {
+      "schema": { "$ref": "#/entities/AssistantMessage" },
+      "description": "Levi AI voice and text conversation history."
+    },
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/FamilyGroup" },
+      "description": "Shared family workspace metadata and membership."
+    },
+    "/familyInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/FamilyInvite" },
+      "description": "Invite code lookup documents for joining a family."
+    },
+    "/families/{familyId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/FamilyItem" },
+      "description": "Shared family tasks, reminders, broadcasts, and voice routines."
+    }
+  }
+}

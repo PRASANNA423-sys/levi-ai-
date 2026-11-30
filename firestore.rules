@@ -1,0 +1,330 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServerTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('activeFamilyId' in data) || (data.activeFamilyId is string && data.activeFamilyId.size() <= 128)) &&
+             data.wakePhrase is string && data.wakePhrase.size() >= 1 && data.wakePhrase.size() <= 40 &&
+             data.autoSpeak is bool &&
+             data.continuousVoice is bool &&
+             (!('installedVersionCode' in data) || (data.installedVersionCode is int && data.installedVersionCode >= 1 && data.installedVersionCode <= 1000000)) &&
+             (!('installedVersionName' in data) || (data.installedVersionName is string && data.installedVersionName.size() <= 32)) &&
+             (!('deviceLabel' in data) || (data.deviceLabel is string && data.deviceLabel.size() <= 80)) &&
+             (!('lastConnectedAt' in data) || isValidServerTimestamp(data.lastConnectedAt)) &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAppReleaseConfig(data) {
+      return data.maintainerUid is string && data.maintainerUid.size() >= 1 && data.maintainerUid.size() <= 128 &&
+             data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 1000000 &&
+             data.minSupportedVersionCode is int && data.minSupportedVersionCode >= 1 && data.minSupportedVersionCode <= data.latestVersionCode &&
+             data.latestVersionName is string && data.latestVersionName.size() >= 1 && data.latestVersionName.size() <= 32 &&
+             data.releaseNotes is string && data.releaseNotes.size() <= 600 &&
+             data.updateUrl is string && data.updateUrl.size() <= 500 &&
+             (data.updateUrl == '' || data.updateUrl.matches('^https://.*')) &&
+             data.serverOnline is bool &&
+             data.serverBanner is string && data.serverBanner.size() <= 300 &&
+             data.forceUpdate is bool &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAutomationRoutine(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.triggerPhrase is string && data.triggerPhrase.size() >= 1 && data.triggerPhrase.size() <= 120 &&
+             data.category in ['MORNING', 'HOME', 'FAMILY', 'FOCUS', 'ALARM', 'CUSTOM'] &&
+             data.actionType in ['AI_BRIEFING', 'SET_ALARM', 'FAMILY_BROADCAST', 'OPEN_APP_URL', 'TIMER_REMINDER', 'MULTI_STEP', 'PHONE_CALL', 'READ_MESSAGES'] &&
+             data.actionPayload is string && data.actionPayload.size() <= 500 &&
+             data.enabled is bool &&
+             data.runCount is int && data.runCount >= 0 && data.runCount <= 1000000 &&
+             (!('lastRunAt' in data) || isValidServerTimestamp(data.lastRunAt)) &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAssistantMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role in ['USER', 'LEVI', 'SYSTEM'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.voiceInput is bool &&
+             (!('automationName' in data) || (data.automationName is string && data.automationName.size() <= 80)) &&
+             (!('actionSummary' in data) || (data.actionSummary is string && data.actionSummary.size() <= 200)) &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidFamilyGroup(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.inviteCode is string && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 12 &&
+             data.inviteCode.matches('^[A-Z0-9]+$') &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 12 &&
+             data.ownerId in data.memberUids &&
+             data.memberUids[0] is string &&
+             (!('lastJoinCode' in data) || (data.lastJoinCode is string && data.lastJoinCode.size() >= 6 && data.lastJoinCode.size() <= 12)) &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidFamilyInvite(data) {
+      return data.familyId is string && isValidId(data.familyId) &&
+             data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 60 &&
+             data.ownerId is string && data.ownerId == request.auth.uid &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidFamilyItem(data, familyId) {
+      return data.familyId is string && data.familyId == familyId &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 12 &&
+             data.memberUids[0] is string &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.details is string && data.details.size() <= 500 &&
+             data.itemType in ['TASK', 'REMINDER', 'BROADCAST', 'AUTOMATION'] &&
+             (!('triggerPhrase' in data) || (data.triggerPhrase is string && data.triggerPhrase.size() <= 120)) &&
+             data.assignedTo is string && data.assignedTo.size() <= 60 &&
+             data.completed is bool &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'wakePhrase', 'autoSpeak', 'continuousVoice', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'activeFamilyId', 'wakePhrase', 'autoSpeak', 'continuousVoice', 'installedVersionCode', 'installedVersionName', 'deviceLabel', 'lastConnectedAt', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeFamilyId', 'wakePhrase', 'autoSpeak', 'continuousVoice', 'installedVersionCode', 'installedVersionName', 'deviceLabel', 'lastConnectedAt', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /automations/{automationId} {
+        allow get: if isOwner(userId) && isValidId(automationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(automationId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'triggerPhrase', 'category', 'actionType', 'actionPayload', 'enabled', 'runCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'triggerPhrase', 'category', 'actionType', 'actionPayload', 'enabled', 'runCount', 'lastRunAt', 'createdAt', 'updatedAt']) &&
+                         isValidAutomationRoutine(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(automationId) &&
+                         isValidAutomationRoutine(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerPhrase', 'category', 'actionType', 'actionPayload', 'enabled', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['runCount', 'lastRunAt', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(automationId);
+      }
+
+      match /conversations/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'voiceInput', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'voiceInput', 'automationName', 'actionSummary', 'createdAt', 'updatedAt']) &&
+                         isValidAssistantMessage(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         isValidAssistantMessage(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().role == existing().role &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'automationName', 'actionSummary', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+
+    match /families/{familyId} {
+      allow get: if isSignedIn() && isValidId(familyId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(familyId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().keys().hasAll(['ownerId', 'name', 'inviteCode', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'name', 'inviteCode', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       isValidFamilyGroup(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(familyId) &&
+                       isValidFamilyGroup(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Owner updates family name
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           incoming().memberUids == existing().memberUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+                         ) ||
+                         // Action 2: New member joins using exact invite code
+                         (
+                           !(request.auth.uid in existing().memberUids) &&
+                           incoming().name == existing().name &&
+                           incoming().memberUids.hasAll(existing().memberUids) &&
+                           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                           request.auth.uid in incoming().memberUids &&
+                           'lastJoinCode' in incoming() &&
+                           incoming().lastJoinCode == existing().inviteCode &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'lastJoinCode', 'updatedAt'])
+                         ) ||
+                         // Action 3: Existing non-owner member leaves family
+                         (
+                           request.auth.uid in existing().memberUids &&
+                           request.auth.uid != existing().ownerId &&
+                           incoming().name == existing().name &&
+                           !(request.auth.uid in incoming().memberUids) &&
+                           existing().memberUids.hasAll(incoming().memberUids) &&
+                           incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(familyId) && existing().ownerId == request.auth.uid;
+
+      match /items/{itemId} {
+        allow get: if isSignedIn() && isValidId(familyId) && isValidId(itemId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(familyId) &&
+                         isValidId(itemId) &&
+                         incoming().authorId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll(['familyId', 'authorId', 'authorName', 'memberUids', 'title', 'details', 'itemType', 'assignedTo', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['familyId', 'authorId', 'authorName', 'memberUids', 'title', 'details', 'itemType', 'triggerPhrase', 'assignedTo', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidFamilyItem(incoming(), familyId) &&
+                         request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidId(familyId) &&
+                         isValidId(itemId) &&
+                         request.auth.uid in existing().memberUids &&
+                         isValidFamilyItem(incoming(), familyId) &&
+                         incoming().familyId == existing().familyId &&
+                         incoming().authorId == existing().authorId &&
+                         incoming().authorName == existing().authorName &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Toggle completion or edit item fields
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'details', 'itemType', 'triggerPhrase', 'assignedTo', 'completed', 'updatedAt']) ||
+                           // Action 2: Sync denormalized memberUids to match parent family doc
+                           (
+                             incoming().memberUids == get(/databases/$(database)/documents/families/$(familyId)).data.memberUids &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(itemId) && request.auth.uid in existing().memberUids;
+      }
+    }
+
+    match /familyInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(inviteCode) &&
+                       inviteCode.matches('^[A-Z0-9]{6,12}$') &&
+                       incoming().keys().hasAll(['familyId', 'familyName', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['familyId', 'familyName', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       isValidFamilyInvite(incoming()) &&
+                       get(/databases/$(database)/documents/families/$(incoming().familyId)).data.ownerId == request.auth.uid &&
+                       get(/databases/$(database)/documents/families/$(incoming().familyId)).data.inviteCode == inviteCode;
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(inviteCode) && existing().ownerId == request.auth.uid;
+    }
+
+    match /appConfig/{configId} {
+      allow get: if isSignedIn() && configId == 'release';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       configId == 'release' &&
+                       incoming().maintainerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['maintainerUid', 'latestVersionCode', 'minSupportedVersionCode', 'latestVersionName', 'releaseNotes', 'updateUrl', 'serverOnline', 'serverBanner', 'forceUpdate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['maintainerUid', 'latestVersionCode', 'minSupportedVersionCode', 'latestVersionName', 'releaseNotes', 'updateUrl', 'serverOnline', 'serverBanner', 'forceUpdate', 'createdAt', 'updatedAt']) &&
+                       isValidAppReleaseConfig(incoming());
+
+      allow update: if isSignedIn() &&
+                       configId == 'release' &&
+                       incoming().keys().hasOnly(['maintainerUid', 'latestVersionCode', 'minSupportedVersionCode', 'latestVersionName', 'releaseNotes', 'updateUrl', 'serverOnline', 'serverBanner', 'forceUpdate', 'createdAt', 'updatedAt']) &&
+                       isValidAppReleaseConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().maintainerUid == existing().maintainerUid &&
+                       (
+                         existing().maintainerUid == request.auth.uid ||
+                         (
+                           'email_verified' in request.auth.token &&
+                           request.auth.token.email_verified == true &&
+                           'email' in request.auth.token &&
+                           request.auth.token.email == 'prasansai1611@gmail.com'
+                         )
+                       ) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['latestVersionCode', 'minSupportedVersionCode', 'latestVersionName', 'releaseNotes', 'updateUrl', 'serverOnline', 'serverBanner', 'forceUpdate', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
